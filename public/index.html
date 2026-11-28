@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HeartCare AI</title>
+<style>
+  :root { --bg:#fff7f3; --card:#ffffff; --ink:#2b2230; --muted:#8b7f8f; --line:#f1e1d9; --coral:#ff5a5f; --coral2:#ff8a65; --teal:#14b8a6; --amber:#f59e0b; }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; background:var(--bg); color:var(--ink); font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif; display:flex; flex-direction:column; align-items:center; }
+  .top { width:100%; max-width:640px; padding:28px 20px 0; display:flex; align-items:center; gap:10px; }
+  .top svg { flex:none; }
+  .top b { font-size:1.2rem; } .top span { color:var(--muted); font-size:.85rem; margin-left:auto; }
+  .wrap { width:100%; max-width:640px; padding:20px; flex:1; }
+  .progress { display:flex; gap:8px; margin-bottom:22px; }
+  .progress i { flex:1; height:8px; border-radius:99px; background:var(--line); transition:background .3s; }
+  .progress i.done { background:var(--coral); } .progress i.now { background:var(--coral2); }
+  .card { background:var(--card); border-radius:28px; padding:30px 26px; box-shadow:0 18px 40px rgba(255,90,95,.10); border:1px solid var(--line); }
+  .step { display:none; animation:in .3s ease; } .step.show { display:block; }
+  @keyframes in { from { opacity:0; transform:translateY(8px);} to { opacity:1; transform:none; } }
+  .kicker { color:var(--coral); font-weight:700; font-size:.78rem; letter-spacing:.14em; text-transform:uppercase; }
+  h2 { margin:6px 0 4px; font-size:1.7rem; } .sub { color:var(--muted); margin:0 0 22px; }
+  .q { margin-bottom:18px; }
+  .q > label { display:block; font-weight:700; margin-bottom:8px; }
+  .q > label small { color:var(--muted); font-weight:400; }
+  input[type=number] { width:100%; padding:14px 16px; font-size:1.2rem; border:2px solid var(--line); border-radius:16px; background:#fffdfc; color:var(--ink); }
+  input[type=number]:focus { outline:none; border-color:var(--coral2); box-shadow:0 0 0 4px rgba(255,138,101,.18); }
+  .opts { display:flex; gap:10px; }
+  .opts button { flex:1; padding:14px; border-radius:16px; border:2px solid var(--line); background:#fff; font-size:1rem; font-weight:700; color:var(--ink); cursor:pointer; }
+  .opts button.on { border-color:var(--coral); background:#fff0ef; color:var(--coral); }
+  .nav { display:flex; gap:10px; margin-top:26px; }
+  .btn { flex:1; padding:15px; border-radius:16px; border:0; font-size:1.05rem; font-weight:700; cursor:pointer; background:linear-gradient(135deg,var(--coral),var(--coral2)); color:#fff; }
+  .btn.alt { flex:.5; background:#fff; border:2px solid var(--line); color:var(--muted); }
+  .btn:disabled { opacity:.6; cursor:wait; }
+  .error { display:none; color:#b91c1c; margin-top:14px; font-weight:600; }
+  .review { list-style:none; padding:0; margin:0 0 4px; }
+  .review li { display:flex; justify-content:space-between; padding:9px 0; border-bottom:1px dashed var(--line); }
+  .review li span:first-child { color:var(--muted); }
+  .meter { position:relative; height:18px; border-radius:99px; margin:26px 0 8px; background:linear-gradient(90deg,var(--teal),var(--amber),var(--coral)); }
+  .pin { position:absolute; top:-8px; width:6px; height:34px; border-radius:4px; background:var(--ink); transform:translateX(-50%); transition:left .8s cubic-bezier(.2,.8,.2,1); }
+  .scale { display:flex; justify-content:space-between; font-size:.75rem; color:var(--muted); }
+  .res-pct { font-size:3.4rem; font-weight:800; margin:4px 0 0; }
+  .pill { display:inline-block; padding:8px 18px; border-radius:99px; color:#fff; font-weight:800; font-size:.9rem; }
+  .pill.pos { background:var(--coral); } .pill.neg { background:var(--teal); }
+  .note { max-width:640px; width:100%; padding:0 20px 36px; color:var(--muted); font-size:.82rem; line-height:1.5; }
+</style>
+</head>
+<body>
+<div class="top">
+  <svg width="30" height="30" viewBox="0 0 24 24"><path fill="#ff5a5f" d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 2.6 5 6 5c2.1 0 3.4 1.1 4 2.2h4C14.6 6.1 15.9 5 18 5c3.4 0 5.1 3.4 3.6 6.8C19.5 16.4 12 21 12 21z" transform="translate(0 -.5)"/></svg>
+  <b>HeartCare AI</b><span id="stepLabel">Step 1 of 4</span>
+</div>
+
+<div class="wrap">
+  <div class="progress" id="progress"><i></i><i></i><i></i><i></i></div>
+  <form class="card" id="form" novalidate>
+
+    <section class="step show" data-step="0">
+      <div class="kicker">About you</div><h2>Let's start with the basics</h2><p class="sub">Three quick details.</p>
+      <div class="q"><label for="age">Age <small>(years)</small></label><input id="age" type="number" step="any" min="1" max="120" placeholder="e.g. 55"></div>
+      <div class="q"><label>Sex</label><div class="opts" data-key="sex" data-options="Male,Female"></div></div>
+      <div class="q"><label for="bmi">Body mass index <small>(kg/m²)</small></label><input id="bmi" type="number" step="any" min="1" max="80" placeholder="e.g. 27"></div>
+    </section>
+
+    <section class="step" data-step="1">
+      <div class="kicker">Measurements</div><h2>Heart and blood</h2><p class="sub">From a recent check-up.</p>
+      <div class="q"><label for="blood_pressure">Blood pressure <small>(mmHg)</small></label><input id="blood_pressure" type="number" step="any" min="1" max="300" placeholder="e.g. 130"></div>
+      <div class="q"><label for="cholesterol">Cholesterol <small>(mg/dL)</small></label><input id="cholesterol" type="number" step="any" min="1" max="700" placeholder="e.g. 200"></div>
+    </section>
+
+    <section class="step" data-step="2">
+      <div class="kicker">Lifestyle</div><h2>Daily habits</h2><p class="sub">How you live day to day.</p>
+      <div class="q"><label for="physical_activity">Physical activity <small>(hours)</small></label><input id="physical_activity" type="number" step="any" min="0" max="100" placeholder="e.g. 3"></div>
+      <div class="q"><label for="stress_level">Stress level <small>(score)</small></label><input id="stress_level" type="number" step="any" min="0" max="100" placeholder="e.g. 5"></div>
+      <div class="q"><label>Smoker</label><div class="opts" data-key="smoker" data-options="No,Yes"></div></div>
+    </section>
+
+    <section class="step" data-step="3">
+      <div class="kicker">History</div><h2>Health background</h2><p class="sub">Then review and get your result.</p>
+      <div class="q"><label>Diabetes</label><div class="opts" data-key="diabetes" data-options="No,Yes"></div></div>
+      <div class="q"><label>Family history of heart disease</label><div class="opts" data-key="family_history" data-options="No,Yes"></div></div>
+      <ul class="review" id="review"></ul>
+    </section>
+
+    <section class="step" data-step="4">
+      <div class="kicker">Result</div>
+      <span class="pill" id="pill" style="margin-top:10px"></span>
+      <div class="res-pct" id="pct"></div>
+      <div class="sub" style="margin:0">Estimated model probability of heart disease</div>
+      <div class="meter"><div class="pin" id="pin" style="left:0%"></div></div>
+      <div class="scale"><span>0%</span><span>50%</span><span>100%</span></div>
+    </section>
+
+    <div class="error" id="error"></div>
+    <div class="nav">
+      <button type="button" class="btn alt" id="back" style="display:none">Back</button>
+      <button type="submit" class="btn" id="next">Continue</button>
+    </div>
+  </form>
+</div>
+
+<div class="note">
+  Trained on a synthetic dataset of 500 records and only slightly better than chance (test ROC-AUC about 0.54).
+  This demonstrates software functionality only. It is not a medical diagnosis or clinical risk assessment and must not guide medical decisions.
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const NUM = {age:"Age",bmi:"BMI",blood_pressure:"Blood pressure",cholesterol:"Cholesterol",physical_activity:"Physical activity",stress_level:"Stress level"};
+const STEP_FIELDS = [["age","bmi"],["blood_pressure","cholesterol"],["physical_activity","stress_level"],[]];
+const LABEL = {age:"Age",sex:"Sex",bmi:"BMI",blood_pressure:"Blood pressure",cholesterol:"Cholesterol",physical_activity:"Activity (h)",stress_level:"Stress",smoker:"Smoker",diabetes:"Diabetes",family_history:"Family history"};
+const state = {}; let step = 0;
+
+document.querySelectorAll(".opts").forEach(box => {
+  const key = box.dataset.key, opts = box.dataset.options.split(",");
+  state[key] = opts[0];
+  opts.forEach(o => {
+    const b = document.createElement("button"); b.type = "button"; b.textContent = o; if (o === state[key]) b.className = "on";
+    b.onclick = () => { state[key] = o; box.querySelectorAll("button").forEach(x => x.className = x === b ? "on" : ""); };
+    box.appendChild(b);
+  });
+});
+
+function show(n) {
+  step = n;
+  document.querySelectorAll(".step").forEach(s => s.classList.toggle("show", Number(s.dataset.step) === n));
+  document.querySelectorAll("#progress i").forEach((i, k) => i.className = k < n ? "done" : k === n ? "now" : "");
+  $("stepLabel").textContent = n < 4 ? "Step " + (n + 1) + " of 4" : "Result";
+  $("back").style.display = n > 0 && n < 4 ? "block" : "none";
+  $("next").textContent = n < 3 ? "Continue" : n === 3 ? "Assess risk" : "Start over";
+  $("error").style.display = "none";
+  if (n === 3) $("review").innerHTML = Object.keys(LABEL).map(k => {
+    const v = k in NUM ? $(k).value : state[k]; return "<li><span>" + LABEL[k] + "</span><b>" + v + "</b></li>"; }).join("");
+}
+const showError = m => { $("error").textContent = m; $("error").style.display = "block"; };
+
+function validate(n) {
+  for (const k of (STEP_FIELDS[n] || [])) {
+    const v = $(k).value.trim();
+    if (v === "" || !isFinite(Number(v))) { showError("Please enter a valid number for " + NUM[k] + "."); return false; }
+  }
+  return true;
+}
+
+$("back").onclick = () => show(step - 1);
+
+$("form").addEventListener("submit", async e => {
+  e.preventDefault();
+  if (step === 4) { document.querySelectorAll("input[type=number]").forEach(i => i.value = ""); document.querySelectorAll(".opts").forEach(b => b.querySelector("button").click()); $("pin").style.left = "0%"; return show(0); }
+  // validate every number field before submitting
+  if (step < 3) { if (!validate(step)) return; return show(step + 1); }
+  for (let s = 0; s < 3; s++) if (!validate(s)) { show(s); return validate(s); }
+  const body = {};
+  for (const k in NUM) body[k] = Number($(k).value);
+  Object.assign(body, state);
+  $("next").disabled = true; $("next").textContent = "Assessing…";
+  try {
+    const res = await fetch("/api/predict", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)});
+    if (!res.ok) throw new Error(res.status === 422 ? "One or more values are outside the accepted range. Please go back and check your inputs." : "The assessment service returned an error.");
+    const d = await res.json(); const pct = d.probability * 100;
+    $("pill").textContent = d.result; $("pill").className = "pill " + (d.prediction === 1 ? "pos" : "neg");
+    $("pct").textContent = pct.toFixed(1) + "%";
+    show(4); requestAnimationFrame(() => $("pin").style.left = pct + "%");
+  } catch (err) { showError(err.message || "Could not reach the assessment service."); $("next").textContent = "Assess risk"; }
+  finally { $("next").disabled = false; }
+});
+show(0);
+</script>
+</body>
+</html>
